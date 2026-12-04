@@ -14,7 +14,7 @@ const T = {
   ar: {
     cases: 'الحالات', classroom: 'نشاط المحاضرة', other: 'English', darkMode: 'الوضع الداكن',
     heroA: 'حالة سريرية', heroB: 'ما الأولوية التمريضية؟', explore: 'اكتشف الحالات', presentClass: 'اعرض حالة في المحاضرة', resumeWhere: 'تابع من حيث توقفت',
-    mascotAlt: 'رسم لممرض وممرضة يرتديان نظارات الواقع الافتراضي', tagline: 'حالات افتراضية للتدريب التمريضي', copyright: '© ٢٠٢٦ نايف الغامدي · NurseShift',
+    mascotAlt: 'رسم لممرض وممرضة يرتديان نظارات الواقع الافتراضي', tagline: 'حالات افتراضية للتدريب التمريضي', copyright: '© ٢٠٢٦ نايف الغامدي · NurseShift · جميع الحقوق محفوظة',
     backHome: 'العودة للرئيسية', dxEyebrow: 'التشخيصات التمريضية', pickPatient: 'اختر حالتك', pickText: 'راجع الملف، تحدّث إلى المريض، وقارن القراءات، ثم تصرّف وراقب كيف يستجيب قبل ترتيب التشخيصات حسب الأولوية.',
     heroTitle: 'اقرأ المريض قبل أن تقرّر',
     heroText: 'أجرِ مقابلة مع المريض، وقارن قراءاته، وتصرّف وهو يتحسّن أو يتدهور أمامك، ثم رتّب التشخيصات التمريضية بحسب الأولوية.',
@@ -86,7 +86,7 @@ const T = {
   en: {
     cases: 'Cases', classroom: 'Classroom activity', other: 'عربي', darkMode: 'Dark mode',
     heroA: 'A clinical case', heroB: 'What is the nursing priority?', explore: 'Explore cases', presentClass: 'Present a case to class', resumeWhere: 'Resume where you left off',
-    mascotAlt: 'Illustration of two nurses wearing virtual reality headsets', tagline: 'Fictional cases for nursing education', copyright: '© 2026 Naif Alghamdi · NurseShift',
+    mascotAlt: 'Illustration of two nurses wearing virtual reality headsets', tagline: 'Fictional cases for nursing education', copyright: '© 2026 Naif Alghamdi · NurseShift · All rights reserved',
     backHome: 'Back to home', dxEyebrow: 'Nursing diagnoses', pickPatient: 'Choose your patient', pickText: 'Review the chart, talk with the patient, compare the readings, then act and watch the response before ranking the diagnoses by priority.',
     heroTitle: 'Read the patient before you decide',
     heroText: 'Interview your patient, compare the observations, act while the patient improves or deteriorates in front of you, then rank the nursing diagnoses.',

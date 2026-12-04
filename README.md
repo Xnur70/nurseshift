@@ -28,6 +28,14 @@ NODE_PATH=$(npm root -g) node tests/e2e.cjs <screenshots dir>   # needs Playwrig
 NODE_PATH=$(npm root -g) node tests/security.cjs                # needs Playwright
 ```
 
+## Rights
+
+Copyright (c) 2026 Xnur70. All rights reserved. The code, cases, text and art may not be copied,
+modified, redistributed or used commercially without written permission. See [LICENSE](LICENSE).
+Students and educators are welcome to use the live site for learning and teaching.
+
+جميع الحقوق محفوظة. لا يجوز النسخ أو التعديل أو إعادة النشر أو الاستخدام التجاري بدون إذن كتابي.
+
 ## Credits
 
 Fonts: IBM Plex Sans Arabic and Inter, both under the SIL Open Font License 1.1 (see `fonts/`).
