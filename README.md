@@ -1,0 +1,33 @@
+# NurseShift
+
+**Live site:** https://xnur70.github.io/nurseshift/
+
+NurseShift is a web-based nursing simulation for students and educators. Students work through fictional
+patient cases: they review the chart, interview the patient, compare vital signs over time, respond to an
+evolving scenario, and prioritize nursing diagnoses (NANDA-I) with supporting evidence, then get feedback.
+Educators can present a case in class as an ungraded discussion activity.
+
+- Arabic and English navigation; training content in English.
+- No accounts. Progress is saved only in the visitor's own browser (localStorage).
+- All patients and cases are fictional and for education only, not clinical guidance.
+
+نيرس شفت: محاكاة تمريضية على الويب لطلاب وأساتذة التمريض. حالات مرضى خيالية، مراجعة الملف، مقابلة المريض،
+متابعة العلامات الحيوية، وترتيب التشخيصات التمريضية بالأدلة مع تغذية راجعة. بدون حسابات، والتقدم محفوظ في متصفحك فقط.
+
+## How it is built
+
+A static site with no server and no build step: `index.html`, `app.js` (interface), `sim.js` (scenario
+engine) and `cases*.js` (case data). Art is in `art/`, self-hosted fonts in `fonts/`.
+Security notes are in [SECURITY.md](SECURITY.md).
+
+## Tests
+
+```
+node tests/cases.test.cjs
+NODE_PATH=$(npm root -g) node tests/e2e.cjs <screenshots dir>   # needs Playwright
+NODE_PATH=$(npm root -g) node tests/security.cjs                # needs Playwright
+```
+
+## Credits
+
+Fonts: IBM Plex Sans Arabic and Inter, both under the SIL Open Font License 1.1 (see `fonts/`).
