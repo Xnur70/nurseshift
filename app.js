@@ -29,6 +29,11 @@ const T = {
     foot2: 'تقدّمك محفوظ في هذا المتصفح فقط، بلا حساب.', resetAll: 'امسح كل التقدّم', resetSure: 'متأكد؟ اضغط مرة ثانية',
     back: 'كل الحالات',
     steps: ['التقييم', 'الاستجابة', 'التشخيص', 'النتيجة'],
+    labH: 'نتائج الفحوصات والأشعة', labHint: 'افتح النتيجة لتقرأها. القيم خارج المدى المرجعي معلَّمة، والنتائج المهمة تدخل دفترك.', labOpen: 'اعرض النتيجة', labHide: 'أخفِ',
+    labAfter: 'تتوفر بعد أول قياس', labPending: 'لم تصدر بعد', srcLab: 'الفحوص', labNone: 'لا توجد نتائج لهذه الحالة.',
+    kLab: 'مختبر', kEcg: 'تخطيط قلب', kImg: 'أشعة', thTest: 'الفحص', thRes: 'النتيجة', thUnit: 'الوحدة', thRef: 'المدى المرجعي',
+    refNote: 'المدى المرجعي تقريبي للتعليم ويختلف بين المختبرات.', labsActH: 'اطلب فحصًا (لا يدخل في الدرجة)', labsResH: 'نتائج أثناء الاستجابة', labPrev: 'السابقة',
+    sinceH: 'منذ آخر خطوة', trNow: 'الاتجاه الآن', trBetter: 'يتحسّن', trWorse: 'يتدهور', trSame: 'ثابت تقريبًا', helpDue: 'المساعدة التي طلبتها تصل تقريبًا', twLab: 'نتيجة',
     chartH: 'ملف المريض', talkH: 'المقابلة', obsH: 'العلامات الحيوية', homeCasesH: 'اختر مريضك وابدأ',
     nextH: 'جاهز تتصرّف؟', nextText: 'انتقل لمشهد الاستجابة: الوقت يمشي، والمريض يتغيّر حسب قراراتك وتوقيتها.', needObsFirst: 'خذ القياسات أولًا لتفتح مشهد الاستجابة.', goRespond: 'ابدأ مشهد الاستجابة', backStation: 'ارجع للتقييم', progress: 'تقدّمك',
     notebook: 'دفتر الأدلة', notebookEmpty: 'لم تجمع أدلة بعد. افتح الملف أو اسأل المريض.',
@@ -101,6 +106,11 @@ const T = {
     foot2: 'Progress is stored in this browser only, with no account.', resetAll: 'Clear all progress', resetSure: 'Sure? Press again',
     back: 'All cases',
     steps: ['Assess', 'Respond', 'Diagnose', 'Result'],
+    labH: 'Lab and imaging results', labHint: 'Open a result to read it. Values outside the reference range are flagged, and key findings go into your notebook.', labOpen: 'View result', labHide: 'Hide',
+    labAfter: 'Available after your first observations', labPending: 'Not back yet', srcLab: 'Results', labNone: 'No results for this case.',
+    kLab: 'Lab', kEcg: 'ECG', kImg: 'Imaging', thTest: 'Test', thRes: 'Result', thUnit: 'Unit', thRef: 'Reference',
+    refNote: 'Reference ranges are approximate, for teaching, and vary between laboratories.', labsActH: 'Order a test (not scored)', labsResH: 'Results during the response', labPrev: 'earlier',
+    sinceH: 'Since your last step', trNow: 'Direction now', trBetter: 'Improving', trWorse: 'Worsening', trSame: 'About steady', helpDue: 'The help you called is due at about', twLab: 'Result',
     chartH: 'Patient chart', talkH: 'Interview', obsH: 'Observations', homeCasesH: 'Pick a patient and start',
     nextH: 'Ready to act?', nextText: 'Move to the response scenario: the clock runs and the patient changes with your decisions and their timing.', needObsFirst: 'Take observations first to unlock the response scenario.', goRespond: 'Start the response scenario', backStation: 'Back to Assess', progress: 'Your progress',
     notebook: 'Evidence notebook', notebookEmpty: 'No evidence yet. Open the chart or ask the patient.',
@@ -170,7 +180,7 @@ const SIM = window.NS_SIM;
 const TABS = 4, T_ASSESS = 0, T_RESPOND = 1, T_DX = 2, T_RESULT = 3;
 // earlier versions had one tab per task: v1 [handover, chart, interview, obs, diagnose, result], v2 added respond before diagnose
 const V2_TO_STEP = [0, 0, 0, 0, 1, 2, 3];
-const blank = () => ({ v: 3, tab: 0, chart: false, log: [], measured: 0, found: [], order: [], links: {}, rt: {}, why: '', submitted: false, attempts: [], sim: [] });
+const blank = () => ({ v: 3, tab: 0, chart: false, log: [], measured: 0, found: [], order: [], links: {}, rt: {}, why: '', submitted: false, attempts: [], sim: [], labs: [] });
 const states = {};
 function getState(c) {
   if (states[c.id]) return states[c.id];
@@ -199,7 +209,9 @@ function getState(c) {
   }
   s.v = 3;
   s.tab = Math.min(TABS - 1, Math.max(0, Math.floor(+s.tab) || 0));
-  const ids = c.sim.actions.map(a => a.id).concat(['obs', 'wait', 'end']);
+  const rids = resultsOf(c).filter(r => !r.pending).map(r => r.id);
+  s.labs = (Array.isArray(s.labs) ? s.labs : []).filter((id, i, a) => rids.includes(id) && a.indexOf(id) === i);
+  const ids = c.sim.actions.map(a => a.id).concat(['obs', 'wait', 'end'], (c.sim.labs || []).map(l => 'lab:' + l.id));
   s.sim = (Array.isArray(s.sim) ? s.sim : []).filter(x => ids.includes(x)).slice(0, 200);
   return (states[c.id] = s);
 }
@@ -209,8 +221,13 @@ const simOf = c => sims[c.id] || (sims[c.id] = SIM.replay(c, getState(c).sim));
 const ageText = c => c.ageLabel ? pick(c.ageLabel) : `${num(c.age)} ${t('years')}`;
 const save = c => store.set('ns.case.' + c.id, states[c.id]);
 const discover = (s, codes) => codes.forEach(k => { if (!s.found.includes(k)) s.found.push(k); });
+// a result that comes from a Respond action (such as the 12-lead ECG) goes into the notebook once the action is done
+const reportEvidence = (c, s, st) => st.log.forEach(e => { if (e.kind === 'act' && !e.unsafe) { const a = SIM.action(c, e.id); if (a && a.report) discover(s, a.report.evidence || []); } });
+const resultsOf = c => c.results || [];
+const reportsOf = c => c.sim.actions.filter(a => a.report);
 function sourceOf(c, k) {
   if (c.chart.evidence.includes(k)) return 'srcChart';
+  if (resultsOf(c).some(r => (r.evidence || []).includes(k)) || reportsOf(c).some(a => (a.report.evidence || []).includes(k))) return 'srcLab';
   if (c.readings.some(r => r.evidence.includes(k))) return 'srcObs';
   return 'srcTalk';
 }
@@ -405,6 +422,7 @@ const ICON = {
   chart: '<svg viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1M9 10h6M9 14h6M9 18h3"/></svg>',
   talk: '<svg viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/><path d="M8 9h8M8 12h5"/></svg>',
   obs: '<svg viewBox="0 0 24 24"><path d="M3 12h4l2-5 4 10 2-5h6"/></svg>',
+  lab: '<svg viewBox="0 0 24 24"><path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 2 3h10a2 2 0 0 0 2-3l-5-9V3M7.5 14h9"/></svg>',
 };
 function caseView(c) {
   const s = getState(c);
@@ -441,9 +459,36 @@ function station(c, s) {
     <section class="panel p-brief"><span class="ico" aria-hidden="true">${ICON.brief}</span><div><h2>${t('brief')} <span class="pst" dir="ltr">${esc(c.clock)}</span></h2><blockquote class="brief" lang="en" dir="ltr">${esc(c.briefing)}</blockquote></div></section>
     ${panel('p-chart', 'chart', t('chartH'), s.chart ? '✓' : '', s.chart, chartBody(c, s))}
     ${panel('p-talk', 'talk', t('talkH'), `<span dir="ltr">${num(asked)}/${num(c.questions.length)}</span>`, s.log.length > 0, interview(c, s))}
+    ${resultsOf(c).length ? panel('p-lab', 'lab', t('labH'), `<span dir="ltr">${num(s.labs.length)}/${num(resultsOf(c).filter(r => !r.pending).length)}</span>`, s.labs.length > 0, labPanel(c, s)) : ''}
     ${panel('p-obs', 'obs', t('obsH'), `<span dir="ltr">${num(s.measured)}/${num(2)}</span>`, s.measured > 0, observations(c, s))}
     <div class="st-next"><div><b>${t('nextH')}</b><p class="small">${t(s.measured ? 'nextText' : 'needObsFirst')}</p></div><button class="btn" data-go="${T_RESPOND}" type="button" ${s.measured ? '' : 'disabled'}>${t('goRespond')} <span class="arr" aria-hidden="true"></span></button></div>
   </div>`;
+}
+/* ---------- lab, ECG and imaging results ---------- */
+const folded = new Set(); // results the student has read and then hidden again (this visit only)
+const KLAB = { lab: 'kLab', ecg: 'kEcg', img: 'kImg' };
+const FLAG = { H: '▲ H', L: '▼ L', A: '● A' };
+// rows: [test, value, unit, ref, flag?] → a table with abnormal values flagged
+function labTable(rows) {
+  return `<table class="lres" lang="en" dir="ltr"><thead><tr><th>${t('thTest')}</th><th>${t('thRes')}</th><th>${t('thUnit')}</th><th>${t('thRef')}</th></tr></thead><tbody>${rows.map(([test, value, unit, ref, given]) => {
+    const f = SIM.flagOf(value, ref, given);
+    return `<tr class="${f ? 'abn' : ''}"><td>${esc(test)}</td><td class="lv"><b>${esc(value)}</b>${f ? ` <em class="fl fl-${f}">${FLAG[f]}</em>` : ''}</td><td>${esc(unit || '')}</td><td>${esc(ref || '')}</td></tr>`;
+  }).join('')}</tbody></table>`;
+}
+function resultBody(r) {
+  return `${r.rows ? labTable(r.rows) : ''}${r.report ? `<p class="lrep" lang="en" dir="ltr">${esc(r.report)}</p>` : ''}${r.note ? `<p class="lnote" lang="en" dir="ltr">${esc(r.note)}</p>` : ''}`;
+}
+const resultHead = r => `<span class="lk-kind k-${r.kind}">${t(KLAB[r.kind])}</span><b lang="en" dir="ltr">${esc(r.name)}</b>${r.time ? `<time dir="ltr">${esc(r.time)}</time>` : ''}`;
+// every result as an open card (classroom); in a case, each result opens with a click and adds its evidence
+function labPanel(c, s, all) {
+  const list = resultsOf(c);
+  if (!list.length) return `<p class="small">${t('labNone')}</p>`;
+  return `${all ? '' : `<p class="hint">${t('labHint')}</p>`}<div class="lres-list">${list.map(r => {
+    if (r.pending) return `<div class="lcard pend"><div class="lcard-h">${resultHead(r)}<span class="lstate">${t('labPending')}</span></div><p class="lnote" lang="en" dir="ltr">${esc(r.pending)}</p></div>`;
+    const locked = !all && (r.after || 0) > s.measured, open = all || (s.labs.includes(r.id) && !folded.has(c.id + ':' + r.id));
+    const ctl = locked ? `<span class="lstate">${t('labAfter')}</span>` : all ? '' : `<button type="button" class="mini${open ? '' : ' lopen'}" data-lab="${r.id}" aria-expanded="${open}">${t(open ? 'labHide' : 'labOpen')}</button>`;
+    return `<div class="lcard${open ? ' open' : ''}${locked ? ' locked' : ''}${fresh === 'lab:' + r.id ? ' new' : ''}"><div class="lcard-h">${resultHead(r)}${ctl}</div>${open ? resultBody(r) : ''}</div>`;
+  }).join('')}</div><p class="small">${t('refNote')}</p>`;
 }
 function pane(c, s) {
   switch (s.tab) {
@@ -496,7 +541,9 @@ const shuffled = c => c.sim.actions.slice().sort((a, b) => hash(c.id + a.id) - h
 function spark(c, st, k) {
   const vals = st.xs.map(x => SIM.vitalsAt(c, x)[k]); if (vals.length < 2) return '<svg class="spark" viewBox="0 0 100 24" aria-hidden="true"></svg>';
   const lo = Math.min(...vals), hi = Math.max(...vals), span = hi - lo || 1, n = SIM.limitOf(c);
-  return `<svg class="spark" viewBox="0 0 100 24" preserveAspectRatio="none" aria-hidden="true"><polyline points="${vals.map((v, i) => `${(i / n * 100).toFixed(1)},${(21 - (v - lo) / span * 18).toFixed(1)}`).join(' ')}"/></svg>`;
+  // a tick for every action, so the student sees what each decision did to the line
+  const marks = st.log.filter(e => e.kind === 'act').map(e => `<line class="mk${e.unsafe || (SIM.action(c, e.id) || {}).kind === 'harm' ? ' mk-harm' : ''}" x1="${(e.t / n * 100).toFixed(1)}" x2="${(e.t / n * 100).toFixed(1)}" y1="0" y2="24"/>`).join('');
+  return `<svg class="spark" viewBox="0 0 100 24" preserveAspectRatio="none" aria-hidden="true">${marks}<polyline points="${vals.map((v, i) => `${(i / n * 100).toFixed(1)},${(21 - (v - lo) / span * 18).toFixed(1)}`).join(' ')}"/></svg>`;
 }
 // which side of the normal range an alarming reading is on, for the monitor's alarm line
 function lowHigh(c, k, v) {
@@ -507,17 +554,17 @@ function monitor(c, st) {
   const live = SIM.vitalsAt(c, st.x, st.t), have = Object.keys(SIM.nowAnchor(c));
   const alerts = [];
   const tile = (k, big) => {
-    const cont = SIM.MONITOR.includes(k), v = cont ? live[k] : st.last.v[k];
+    const cont = SIM.MONITOR.includes(k), cuff = k === 'bp', v = cont ? live[k] : cuff ? SIM.vitalsAt(c, st.xs[SIM.nibpAt(st)]).bp : st.last.v[k];
     const b = band(c, k, SIM.fmt(k, v));
     if (b >= 2 && v != null) alerts.push([b, k, v]);
-    const sub = cont ? spark(c, st, k) : `<small dir="${lang === 'ar' ? 'rtl' : 'ltr'}">${t('measuredAt')} <span dir="ltr">${SIM.clock(c, st.last.t)}</span></small>`;
+    const sub = cont ? spark(c, st, k) : cuff ? `<small id="nibp-t">NIBP auto · ${SIM.clock(c, SIM.nibpAt(st))}</small>` : `<small dir="${lang === 'ar' ? 'rtl' : 'ltr'}">${t('measuredAt')} <span dir="ltr">${SIM.clock(c, st.last.t)}</span></small>`;
     return `<div class="mv mv-${k}${big ? ' big' : ''}${b >= 3 ? ' alarm' : b ? ' warn' : ''}" id="tile-${k}"><span class="ml">${k === 'hr' ? '<i class="heart" aria-hidden="true"></i>' : ''}${VLAB[k]}</span><b id="mv-${k}">${vtext(k, v)}</b><span class="mu">${VUNIT[k]}</span>${sub}</div>`;
   };
   const bigs = ['hr', 'spo2'].filter(k => have.includes(k)).map(k => tile(k, true)).join('');
   const rest = VORDER.filter(k => have.includes(k) && k !== 'hr' && k !== 'spo2').map(k => tile(k)).join('');
   const top = alerts.sort((a, b) => b[0] - a[0])[0];
   const alarm = top ? `<span class="mon-alert ${top[0] >= 3 ? 'red' : 'amber'}">${top[0] >= 3 ? 'ALARM' : 'CHECK'} · ${VLAB[top[1]]} ${lowHigh(c, top[1], top[2])}</span>` : '<span class="mon-alert ok">● MONITORING</span>';
-  const rr = +(st.last.v.rr != null ? st.last.v.rr : SIM.nowAnchor(c).rr) || 0;
+  const rr = +(live.rr != null ? live.rr : SIM.nowAnchor(c).rr) || 0;
   const waves = [['ecg', 'II', have.includes('hr')], ['pleth', 'Pleth', have.includes('spo2')], ['resp', 'Resp', rr > 0]].filter(w => w[2])
     .map(([w, l]) => `<div class="wave w-${w}"><span>${l}</span><canvas class="wv" data-w="${w}"></canvas></div>`).join('');
   const lim = SIM.limitOf(c);
@@ -585,6 +632,8 @@ function timeline(c, st) {
     if (e.kind === 'obs') return row(e, 'tl-obs', `<b>${t('twObs')}</b> <span lang="en" dir="ltr">${VORDER.filter(k => e.v[k] != null).map(k => `${VLAB[k]} ${esc(SIM.fmt(k, e.v[k]))}`).join(' · ')}</span>`);
     if (e.kind === 'event') return row(e, 'tl-ev', esc(SIM.action(c, e.id).event), 'en');
     if (e.kind === 'alarm') return row(e, 'tl-alarm', esc((c.sim.events.find(x => x.id === e.id) || {}).text || ''), 'en');
+    if (e.kind === 'lab') { const l = SIM.labOf(c, e.id); const ab = SIM.labAt(c, l, e.x).filter(r => r[4]);
+      return row(e, 'tl-lab', `<b>${t('twLab')}</b> <span lang="en" dir="ltr">${esc(l.name)}${ab.length ? `: ${ab.map(r => `${esc(r[0])} ${esc(r[1])} ${FLAG[r[4]].slice(0, 1)}`).join(' · ')}` : ''}</span>`); }
     if (e.kind === 'wait') return row(e, 'tl-mut', t('twWait'));
     if (e.kind === 'handover') return row(e, 'tl-mut', t('twHand'));
     if (e.kind === 'end') return row(e, 'tl-end', t('twEnd'));
@@ -606,16 +655,50 @@ function careBlock(c, st, full) {
   const missed = c.sim.actions.filter(a => a.kind === 'key' && !SIM.did(st, a.id)).map(a => `<li class="rv miss"><div class="rv-h"><b lang="en" dir="ltr">${esc(a.label)}</b><em class="kchip">${t('missedKey')}</em></div><p lang="en" dir="ltr">${esc(a.why)}</p></li>`).join('');
   return html + `<h3>${t('debrief')}</h3><ul class="rvs">${missed}${done}</ul><p class="small">${t('simNote')}</p>`;
 }
+// what the last step did: each monitored reading before and after, marked by whether it moved toward or away from normal
+const cmdName = (c, cmd) => cmd === 'obs' ? t('reassess') : cmd === 'wait' ? t('wait5') : cmd === 'end' ? t('endSim') : cmd.slice(0, 4) === 'lab:' ? (SIM.labOf(c, cmd.slice(4)) || {}).name : (SIM.action(c, cmd) || {}).label;
+function sinceLast(c, st) {
+  const p = st.prev; if (!p) return '';
+  const a = SIM.vitalsAt(c, p.x), z = SIM.vitalsAt(c, st.x);
+  // the direction now comes from what is acting on the patient at this minute (illness plus every care effect that has started)
+  const rate = st.ended ? st.x - p.x : SIM.rateAt(c, st), dir = rate < -0.004 ? 'better' : rate > 0.004 ? 'worse' : 'same';
+  const help = st.ended ? [] : st.fx.filter(f => f.event && f.from > st.t);
+  const chips = ['hr', 'spo2', 'rr', 'bp'].filter(k => z[k] != null && a[k] != null).map(k => {
+    const ba = band(c, k, SIM.fmt(k, a[k])), bz = band(c, k, SIM.fmt(k, z[k]));
+    const va = Array.isArray(a[k]) ? a[k][0] : a[k], vz = Array.isArray(z[k]) ? z[k][0] : z[k];
+    const cls = bz < ba ? 'good' : bz > ba ? 'bad' : 'flat', arrow = vz > va ? '▲' : vz < va ? '▼' : '=';
+    return `<span class="dch ${cls}"><b>${VLAB[k]}</b> ${vtext(k, a[k])} → <b>${vtext(k, z[k])}</b> <i aria-hidden="true">${arrow}</i></span>`;
+  }).join('');
+  return `<div class="since tr-${dir}" id="since"><div class="since-h"><span>${t('sinceH')}</span><small lang="en" dir="ltr">${esc(cmdName(c, p.cmd) || '')} · ${SIM.clock(c, p.t)}–${SIM.clock(c, st.t)}</small><span class="trn">${t('trNow')}: <b>${t({ better: 'trBetter', worse: 'trWorse', same: 'trSame' }[dir])}</b></span></div><div class="dchs" dir="ltr" lang="en">${chips}</div>
+    ${help.length ? `<p class="since-help">${t('helpDue')} <span dir="ltr">${SIM.clock(c, Math.min(...help.map(f => f.from)))}</span></p>` : ''}</div>`;
+}
+// repeat tests and action results during the scenario: the last three samples of each test side by side
+function simResults(c, st) {
+  const labs = (c.sim.labs || []).map(l => {
+    const runs = st.log.filter(e => e.kind === 'lab' && e.id === l.id).slice(-3); if (!runs.length) return '';
+    const vals = runs.map(e => SIM.labAt(c, l, e.x));
+    return `<div class="lcard open sim-l"><div class="lcard-h"><span class="lk-kind k-lab">${t('kLab')}</span><b lang="en" dir="ltr">${esc(l.name)}</b></div>
+      <table class="lres" lang="en" dir="ltr"><thead><tr><th>${t('thTest')}</th>${runs.map((e, i) => `<th class="${i === runs.length - 1 ? 'now' : ''}">${SIM.clock(c, e.t)}</th>`).join('')}<th>${t('thRef')}</th></tr></thead>
+      <tbody>${l.rows.map(([test, unit, ref], r) => `<tr><td>${esc(test)}${unit ? ` <small>${esc(unit)}</small>` : ''}</td>${vals.map((v, i) => { const f = v[r][4]; return `<td class="lv${i === vals.length - 1 ? ' now' : ''}${f ? ' abn' : ''}"><b>${esc(v[r][1])}</b>${f ? ` <em class="fl fl-${f}">${FLAG[f]}</em>` : ''}</td>`; }).join('')}<td>${esc(ref)}</td></tr>`).join('')}</tbody></table>
+      ${l.note ? `<p class="lnote" lang="en" dir="ltr">${esc(l.note)}</p>` : ''}</div>`;
+  }).join('');
+  const reps = st.log.filter(e => e.kind === 'act' && !e.unsafe && (SIM.action(c, e.id) || {}).report).map(e => {
+    const r = SIM.action(c, e.id).report;
+    return `<div class="lcard open"><div class="lcard-h">${resultHead(Object.assign({}, r, { time: SIM.clock(c, e.t + (SIM.action(c, e.id).min || 1)) }))}</div>${resultBody(r)}</div>`;
+  }).join('');
+  return labs || reps ? `<section class="sim-res"><h3>${t('labsResH')}</h3><div class="lres-list">${reps}${labs}</div></section>` : '';
+}
 function respond(c, st, mode) {
   const b = SIM.bucket(st.x);
-  const head = `<p class="hint">${t(mode === 'class' ? 'classSimNote' : 'simIntro')}</p>${monitor(c, st)}
-    <p class="look st-${b}" lang="en" dir="ltr">${esc(c.sim.look[b])}</p><div class="speech">${speech(c.sim.say[b], c)}</div>`;
+  const head = `<p class="hint">${t(mode === 'class' ? 'classSimNote' : 'simIntro')}</p>${monitor(c, st)}${sinceLast(c, st)}
+    <p class="look st-${b}" lang="en" dir="ltr">${esc(c.sim.look[b])}</p><div class="speech">${speech(c.sim.say[b], c)}</div>${simResults(c, st)}`;
+  const tests = (c.sim.labs || []).length ? `<h3>${t('labsActH')}</h3><div class="acts tests">${c.sim.labs.map(l => `<button type="button" class="act test" data-sim="lab:${l.id}"><span lang="en" dir="ltr">${esc(l.label)}</span><span class="cost">${num(l.min)} ${t('min')}</span></button>`).join('')}</div>` : '';
   const body = st.ended
     ? careBlock(c, st, true) + `<div class="row">${mode === 'case' ? `<button class="btn" data-go="${T_DX}" type="button">${t('toDx')}</button>` : ''}<button class="btn ghost-btn" id="replaySim" type="button">${t('replaySim')}</button></div>`
     : `<h3>${t('actionsH')}</h3><div class="acts">${shuffled(c).map(a => {
         const e = st.log.find(x => x.kind === 'act' && x.id === a.id); const off = e || !SIM.available(c, st, a);
         return `<button type="button" class="act${e ? ' done' : ''}" data-sim="${a.id}" ${off ? 'disabled' : ''}>${e ? `<small dir="ltr">✓ ${SIM.clock(c, e.t)}</small>` : ''}<span lang="en" dir="ltr">${esc(a.label)}</span><span class="cost">${num(a.min)} ${t('min')}</span></button>`;
-      }).join('')}</div>
+      }).join('')}</div>${tests}
       <div class="uni"><button type="button" class="btn ghost-btn" data-sim="obs">${t('reassess')} · ${num(SIM.UNIVERSAL.obs)} ${t('min')}</button><button type="button" class="btn ghost-btn" data-sim="wait">${t('wait5')}</button><button type="button" class="btn" data-sim="end">${t('endSim')}</button></div><p class="small">${t('endHint')}</p>`;
   const tl = st.log.length ? `<h3>${t('timelineH')}</h3>${timeline(c, st)}` : '';
   // in a case, the monitor stays in view beside the actions while the scenario runs
@@ -642,6 +725,9 @@ function simStep(c, st, cmd, persist, redraw) {
       const tile = document.getElementById('tile-' + k), b = band(c, k, SIM.fmt(k, v[k]));
       if (tile) { tile.classList.toggle('alarm', b >= 3); tile.classList.toggle('warn', b > 0 && b < 3); }
     });
+    if (f.t % SIM.NIBP === 0 && v.bp) { put('mv-bp', vtext('bp', v.bp)); put('nibp-t', `NIBP auto · ${SIM.clock(c, f.t)}`);
+      const tile = document.getElementById('tile-bp'), b = band(c, 'bp', SIM.fmt('bp', v.bp)); if (tile) { tile.classList.toggle('alarm', b >= 3); tile.classList.toggle('warn', b > 0 && b < 3); } }
+    const box = document.querySelector('.mon-waves'); if (box && v.rr != null) box.dataset.rr = v.rr;
     const mon = document.querySelector('.monitor'); if (mon && v.hr) mon.style.setProperty('--beat', `${Math.max(0.3, 60 / v.hr).toFixed(2)}s`);
     if (i < frames.length) setTimeout(tick, step); else { simBusy = false; redraw(); }
   };
@@ -739,7 +825,8 @@ function classView(c) {
   const all = c.readings.length;
   const body = [
     () => `<div class="sl-cover"><img src="${imgOf(c)}" alt=""><div><h1>${en(c.title)}</h1><p class="meta">${pick(c.name)} · ${ageText(c)} · ${pick(c.setting)} · ${pick(c.level)}</p><p class="sl-txt" lang="en" dir="ltr">${esc(c.briefing)}</p><div class="speech big">${speech(c.greeting, c)}</div></div></div>`,
-    () => `<div class="chart sl-chart">${[['history', c.chart.history], ['meds', c.chart.medication], ['handover', c.chart.handover]].map(([k, l]) => `<section><h3>${t(k)}</h3><ul lang="en" dir="ltr">${l.map(x => `<li>${esc(x)}</li>`).join('')}</ul></section>`).join('')}</div>`,
+    () => `<div class="chart sl-chart">${[['history', c.chart.history], ['meds', c.chart.medication], ['handover', c.chart.handover]].map(([k, l]) => `<section><h3>${t(k)}</h3><ul lang="en" dir="ltr">${l.map(x => `<li>${esc(x)}</li>`).join('')}</ul></section>`).join('')}</div>
+      ${resultsOf(c).length ? `<h2 class="sl-lab-h">${t('labH')}</h2><div class="sl-lab">${labPanel(c, null, true)}</div>` : ''}`,
     () => `${vitalsTable(c, all)}<div class="fig trend" id="trend" data-key="${c.vitals.find(v => v.key).key}"></div>`,
     () => `<div class="chat sl-chat">${c.questions.map(q => `<div class="you"><b>${t('you')}</b>${en(q.label)}</div><div class="speech">${speech(q.reply, c)}</div>${q.follow ? `<div class="you"><b>${t('askAgain')}</b>${en(q.label)}</div><div class="speech">${speech(q.follow.reply, c)}</div>` : ''}`).join('')}</div>`,
     () => `<div class="sl-sim">${respond(c, classSim(c), 'class')}</div>`,
@@ -827,13 +914,17 @@ document.addEventListener('click', e => {
     if (b.id === 'openChart') { s.chart = true; discover(s, c.chart.evidence); fresh = 'p-chart'; }
     else if (b.dataset.q) { const q = c.questions.find(x => x.id === b.dataset.q); const st = stagesFor(q, s); if (st < 0) return;
       s.log.push([q.id, st]); discover(s, st === 0 ? q.evidence : st === 1 ? q.follow.evidence : []); fresh = 'p-talk'; }
+    else if (b.dataset.lab) { const r = resultsOf(c).find(x => x.id === b.dataset.lab); if (!r || r.pending || (r.after || 0) > s.measured) return;
+      const key = c.id + ':' + r.id;
+      if (!s.labs.includes(r.id)) { s.labs.push(r.id); discover(s, r.evidence || []); fresh = 'lab:' + r.id; }
+      else if (folded.has(key)) { folded.delete(key); fresh = 'lab:' + r.id; } else { folded.add(key); fresh = 'p-lab'; } }
     else if (b.id === 'measure') { if (s.measured < 2) { s.measured++; discover(s, c.readings[s.measured].evidence); fresh = 'p-obs'; } }
     else if (b.dataset.metric) { s.metric = b.dataset.metric; fresh = 'p-obs'; }
     else if (b.dataset.add) { fresh = 'add:' + b.dataset.add; s.order.push(b.dataset.add); s.openDx = b.dataset.add; s.links[b.dataset.add] = s.links[b.dataset.add] || []; }
     else if (b.dataset.rm) { s.order = s.order.filter(x => x !== b.dataset.rm); delete s.links[b.dataset.rm]; delete s.rt[b.dataset.rm]; }
     else if (b.dataset.mv) { const i = s.order.indexOf(b.dataset.mv), j = i + +b.dataset.d; if (j < 0 || j >= s.order.length) return; [s.order[i], s.order[j]] = [s.order[j], s.order[i]]; }
     else if (b.dataset.link) { s.openDx = b.dataset.link; const l = s.links[b.dataset.link] = s.links[b.dataset.link] || []; const k = b.dataset.code; const i = l.indexOf(k); i < 0 ? l.push(k) : l.splice(i, 1); }
-    else if (b.dataset.sim) { const st = simOf(c); simStep(c, st, b.dataset.sim, () => { s.sim = st.cmds.slice(); save(c); }, () => rerender(c, true)); return; }
+    else if (b.dataset.sim) { const st = simOf(c); simStep(c, st, b.dataset.sim, () => { s.sim = st.cmds.slice(); reportEvidence(c, s, st); save(c); }, () => rerender(c, true)); return; }
     else if (b.id === 'replaySim') { s.sim = []; delete sims[c.id]; }
     else if (b.id === 'submit') { if (missing(c, s).length) return; s.submitted = true; const r = score(c, s); const st = simOf(c);
       s.attempts.push({ total: r.total, care: st.ended ? SIM.outcome(c, st).total : null, date: new Date().toISOString().slice(0, 16) }); s.attempts = s.attempts.slice(-8); s.tab = T_RESULT; save(c); rerender(c); window.scrollTo(0, 0); return; }

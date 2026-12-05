@@ -8,7 +8,8 @@
 (function (root) {
   'use strict';
   const NUM = ['spo2', 'rr', 'hr', 'bp', 'temp', 'glu'];
-  const MONITOR = ['hr', 'spo2']; // continuous on the bedside monitor; the rest update when observations are taken
+  const MONITOR = ['hr', 'spo2', 'rr']; // continuous on the bedside monitor; BP cycles every NIBP minutes; the rest update when observations are taken
+  const NIBP = 5;
   const UNIVERSAL = { obs: 2, wait: 5 }; // minutes
   const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
   const r2 = v => Math.round(v * 1000) / 1000;
@@ -54,8 +55,33 @@
   }
 
   function start(c) {
-    return { t: 0, x: 0, xs: [0], fx: [], log: [], fired: [], cmds: [], ended: false, last: { t: 0, v: vitalsAt(c, 0) } };
+    return { t: 0, x: 0, xs: [0], fx: [], log: [], fired: [], cmds: [], ended: false, last: { t: 0, v: vitalsAt(c, 0) }, prev: null };
   }
+
+  /* ---------- results: reference ranges, flags and repeatable tests ---------- */
+  const numOf = v => { const m = String(v).replace(/−/g, '-').match(/^[-+]?\d+(?:\.\d+)?$/); return m ? +m[0] : null; };
+  // '7.35–7.45', '−2–2' or '0–5' → [lo, hi]; anything else (e.g. 'Negative') → null
+  function refRange(ref) {
+    const m = String(ref || '').replace(/−/g, '-').match(/^([-+]?\d+(?:\.\d+)?)\s*–\s*([-+]?\d+(?:\.\d+)?)$/);
+    return m ? [+m[1], +m[2]] : null;
+  }
+  // H above range, L below, A abnormal (given in the data for results that are not numbers), '' within range
+  function flagOf(value, ref, given) {
+    if (given) return given;
+    const v = numOf(value), r = refRange(ref);
+    return v == null || !r ? '' : v > r[1] ? 'H' : v < r[0] ? 'L' : '';
+  }
+  const labOf = (c, id) => (c.sim.labs || []).find(l => l.id === id);
+  // a repeatable test's values at severity x, interpolated between the four anchors like the vitals
+  function labAt(c, lab, x) {
+    const [i, f] = x < 0 ? [0, x + 1] : x < 1 ? [1, x] : [2, Math.min(1, x - 1)];
+    return lab.rows.map(([test, unit, ref, v, dp]) => {
+      const n = v[i] + (v[i + 1] - v[i]) * f, value = (Math.round(n * 10 ** dp) / 10 ** dp).toFixed(dp);
+      return [test, value, unit, ref, flagOf(value, ref)];
+    });
+  }
+  // blood pressure on the monitor: the last automatic cuff reading, every NIBP minutes
+  const nibpAt = st => Math.floor(st.t / NIBP) * NIBP;
   const action = (c, id) => c.sim.actions.find(a => a.id === id);
   const did = (st, id) => st.log.some(e => e.kind === 'act' && e.id === id);
   function available(c, st, a) {
@@ -84,6 +110,10 @@
   // run one command: an action id, 'obs' (full set of observations), 'wait' or 'end'. Returns per-minute frames, or null if refused.
   function run(c, st, cmd) {
     if (st.ended || typeof cmd !== 'string') return null;
+    const lab = cmd.slice(0, 4) === 'lab:' ? labOf(c, cmd.slice(4)) : null;
+    if (cmd.slice(0, 4) === 'lab:' && !lab) return null;
+    if (!lab && !['obs', 'wait', 'end'].includes(cmd)) { const a = action(c, cmd); if (!a || !available(c, st, a)) return null; }
+    const prev = { t: st.t, x: st.x, cmd };
     let frames;
     if (cmd === 'obs') {
       st.log.push({ t: st.t, kind: 'obs-start' });
@@ -93,12 +123,14 @@
     } else if (cmd === 'wait') {
       st.log.push({ t: st.t, kind: 'wait' });
       frames = advance(c, st, UNIVERSAL.wait);
+    } else if (lab) {
+      frames = advance(c, st, lab.min || 2);
+      st.log.push({ t: st.t, kind: 'lab', id: lab.id, x: st.x });
     } else if (cmd === 'end') {
       st.log.push({ t: st.t, kind: 'handover' });
       frames = advance(c, st, limitOf(c) - st.t);
     } else {
       const a = action(c, cmd);
-      if (!a || !available(c, st, a)) return null;
       const unsafe = a.unsafeFrom != null && st.x >= a.unsafeFrom;
       const eff = unsafe ? (a.unsafe || {}) : a;
       st.log.push({ t: st.t, kind: 'act', id: a.id, unsafe });
@@ -109,7 +141,7 @@
       }
       frames = advance(c, st, a.min || 1);
     }
-    st.cmds.push(cmd);
+    st.cmds.push(cmd); st.prev = prev;
     return frames;
   }
   function replay(c, cmds) {
@@ -142,7 +174,7 @@
     return { key, patient, evaluation, safety, total: key + patient + evaluation + safety, status: bucket(st.x), timing, harms: harms.map(e => e.id) };
   }
 
-  const api = { start, run, replay, vitalsAt, nowAnchor, fmt, bucket, clock, outcome, available, did, action, MONITOR, NUM, UNIVERSAL, limitOf, parseVal };
+  const api = { rateAt, start, run, replay, vitalsAt, nowAnchor, fmt, bucket, clock, outcome, available, did, action, MONITOR, NUM, UNIVERSAL, NIBP, limitOf, parseVal, refRange, flagOf, labOf, labAt, nibpAt };
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.NS_SIM = api;
 })(typeof window !== 'undefined' ? window : globalThis);

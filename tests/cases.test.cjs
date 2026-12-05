@@ -28,7 +28,8 @@ for (const c of CASES) {
 }
 for (const c of CASES) {
   const ev = Object.keys(c.evidence), id = c.id;
-  const sources = [...c.chart.evidence, ...c.readings.flatMap(r => r.evidence), ...c.questions.flatMap(q => [...q.evidence, ...(q.follow ? q.follow.evidence : [])])];
+  const sources = [...c.chart.evidence, ...c.readings.flatMap(r => r.evidence), ...c.questions.flatMap(q => [...q.evidence, ...(q.follow ? q.follow.evidence : [])]),
+    ...(c.results || []).flatMap(r => r.evidence || []), ...c.sim.actions.flatMap(a => a.report ? a.report.evidence || [] : [])];
   sources.forEach(k => check(ev.includes(k), `${id}: evidence ${k} is defined`));
   c.diagnoses.forEach(d => d.links.forEach(k => check(sources.includes(k), `${id}: ${d.id} link ${k} can be discovered`)));
   check(c.diagnoses.find(d => d.id === c.first).links.length > 0, `${id}: first priority is supported`);
@@ -65,6 +66,41 @@ for (const c of CASES) {
   check(SIM.run(c, best, 'end') === null && SIM.run(c, SIM.start(c), 'nope') === null, `${id}: refuses invalid commands`);
   const v = SIM.vitalsAt(c, 0); Object.keys(now).forEach(k => check(JSON.stringify(v[k]) === JSON.stringify(now[k]), `${id}: scenario starts at the last chart reading (${k})`));
 }
+// lab, ECG and imaging results
+for (const c of CASES) {
+  const id = c.id, R = c.results || [];
+  check(R.length >= 1, `${id}: has results`);
+  check(new Set(R.map(r => r.id)).size === R.length && R.every(r => /^[a-z0-9]+$/.test(r.id)), `${id}: result ids unique and plain`);
+  R.forEach(r => {
+    check(['lab', 'ecg', 'img'].includes(r.kind) && r.name, `${id}/${r.id}: kind and name`);
+    check(!!r.pending !== !!(r.rows || r.report), `${id}/${r.id}: either pending or has content`);
+    check(r.after == null || [1, 2].includes(r.after), `${id}/${r.id}: after is 1 or 2`);
+    (r.rows || []).forEach(([test, value, unit, ref, flag]) => {
+      check(test && value != null && typeof unit === 'string' && typeof ref === 'string', `${id}/${r.id}/${test}: row complete`);
+      const num = /^[-+−]?\d+(\.\d+)?$/.test(value);
+      if (num && ref) check(SIM.refRange(ref) !== null, `${id}/${r.id}/${test}: numeric result has a numeric range`);
+      if (!num) check(flag === undefined ? ref === '' || value === ref : flag === 'A' && value !== ref, `${id}/${r.id}/${test}: text result flagged only when abnormal`);
+    });
+  });
+  (c.sim.labs || []).forEach(l => {
+    check(/^[a-z0-9]+$/.test(l.id) && l.name && l.label && l.min >= 1, `${id}: sim lab ${l.id} complete`);
+    l.rows.forEach(([test, unit, ref, v, dp]) => check(Array.isArray(v) && v.length === 4 && v.every(Number.isFinite) && SIM.refRange(ref) && Number.isInteger(dp), `${id}: sim lab ${l.id} ${test} has 4 anchors and a range`));
+    const st = SIM.replay(c, ['lab:' + l.id, 'wait', 'lab:' + l.id]);
+    check(st.log.filter(e => e.kind === 'lab').length === 2 && st.cmds.length === 3, `${id}: ${l.id} can be repeated`);
+    const out = SIM.outcome(c, st), base = SIM.outcome(c, SIM.replay(c, ['wait', 'wait']));
+    check(out.key === base.key && out.safety === base.safety, `${id}: ordering a test is not scored as an action`);
+    // results follow the patient: the worst value is at 'critical', the best at 'better'
+    const better = SIM.labAt(c, l, -1), crit = SIM.labAt(c, l, 2), now = SIM.labAt(c, l, 0);
+    l.rows.forEach((row, i) => check(+now[i][1] === row[3][1] && +better[i][1] === row[3][0] && +crit[i][1] === row[3][3], `${id}: ${l.id} ${row[0]} anchors`));
+  });
+  check(SIM.run(c, SIM.start(c), 'lab:nope') === null, `${id}: unknown test refused`);
+}
+check(SIM.flagOf('7.31', '7.35–7.45') === 'L' && SIM.flagOf('−6', '−2–2') === 'L' && SIM.flagOf('148', '0–5') === 'H' && SIM.flagOf('4.0', '3.5–5.1') === '', 'flags follow the reference range');
+// the last step's effect is recorded for the monitor
+const nooraC = CASES.find(c => c.id === 'noora');
+const o2 = SIM.replay(nooraC, ['upright', 'oxygen']);
+check(o2.prev && o2.prev.cmd === 'oxygen' && o2.x < o2.prev.x && SIM.rateAt(nooraC, o2) < 0, 'noora: oxygen turns the trend around at once');
+check(SIM.MONITOR.includes('rr') && SIM.nibpAt({ t: 13 }) === 10, 'monitor shows RR continuously and BP every 5 minutes');
 // a timing-dependent action: oral glucose becomes unsafe once Fahad is too drowsy
 const fahad = CASES.find(c => c.id === 'fahad');
 const lateGlucose = SIM.replay(fahad, ['wait', 'wait', 'wait', 'wait', 'glucose']);

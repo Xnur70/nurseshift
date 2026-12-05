@@ -117,7 +117,7 @@ window.NS_CASES = (() => {
       actions: [
         { id: 'upright', label: 'Sit her fully upright, supported with pillows', min: 1, kind: 'key', ideal: 3, jump: -0.05, rate: -0.01,
           why: 'Sitting upright lets the diaphragm move and eases the work of breathing at once. It costs a minute and buys time for everything else.' },
-        { id: 'oxygen', label: 'Start oxygen per protocol, targeting SpO₂ 94–98%', min: 2, kind: 'key', ideal: 5, rate: -0.06, delay: 1,
+        { id: 'oxygen', label: 'Start oxygen per protocol, targeting SpO₂ 94–98%', min: 2, kind: 'key', ideal: 5, rate: -0.06,
           why: 'A confirmed fall in saturation with breathlessness at rest needs oxygen titrated to a target range. With no history of CO₂ retention, 94–98% is the usual adult target.' },
         { id: 'escalate', label: 'Escalate to the doctor using SBAR', min: 3, kind: 'key', ideal: 8, rate: -0.03, delay: 10, event: 'The medical team reviews her and orders a chest X-ray and a review of her pneumonia treatment.',
           why: 'A new oxygen requirement with rising respiratory and heart rates is a deterioration that needs medical review, not just nursing care.' },

@@ -32,19 +32,25 @@ const out = process.argv[2] || '.';
 
   // full run of a new case
   await go('#case-fahad');
-  ok(await page.locator('.station .panel').count() === 4, 'station shows handover, chart, interview and observations together');
+  ok(await page.locator('.station .panel').count() === 5, 'station shows handover, chart, interview, results and observations together');
+  ok(await page.locator('[data-lab="ketone"]').count() === 0 && await page.locator('.p-lab .lcard.locked').count() === 1, 'point-of-care result waits for the first observations');
   ok(await page.locator('[data-go="1"]').isDisabled(), 'respond locked until observations');
   await click('#openChart');
   await click('[data-q="meal"]'); await click('[data-q="swallow"]');
   await click('#measure'); await click('#measure');
-  ok(await page.locator('.p-chart.done, .p-talk.done, .p-obs.done').count() === 3, 'station panels marked done');
+  await click('[data-lab="ketone"]');
+  ok(await page.locator('.p-lab .lres').count() === 1 && (await page.locator('.nb').innerText()).includes('Blood ketones 0.3'), 'opened result adds its finding to the notebook');
+  ok(await page.locator('.p-chart.done, .p-talk.done, .p-obs.done, .p-lab.done').count() === 4, 'station panels marked done');
   await shot('04-station');
   await page.screenshot({ path: `${out}/04b-station-full.png`, fullPage: true });
   await click('[data-go="1"]');
   ok(await page.locator('.monitor').count() === 1, 'monitor shown');
   ok(await page.locator('.monitor canvas.wv').count() === 3, 'monitor draws ECG, pleth and resp waves');
   await shot('05-respond-start');
-  await click('[data-sim="glucose"]'); await click('[data-sim="escalate"]');
+  await click('[data-sim="glucose"]');
+  ok(await page.locator('#since .dch').count() >= 3 && await page.locator('#tile-rr .spark').count() === 1 && await page.locator('#nibp-t').count() === 1, 'monitor shows the change since the last step, live RR and automatic BP');
+  await click('[data-sim="escalate"]');
+  ok(await page.locator('.since-help').count() === 1, 'help due time shown after escalating');
   await page.waitForTimeout(200);
   await click('[data-sim="wait"]'); await click('[data-sim="obs"]');
   await shot('06-respond-mid');
@@ -74,6 +80,20 @@ const out = process.argv[2] || '.';
   await click('[data-tab="1"]');
   ok(await page.locator('.res-top.care .dial b').textContent() === total, 'scenario restored after reload');
 
+  // repeat tests follow the patient (Noora: blood gas before and after oxygen)
+  await page.evaluate(() => localStorage.removeItem('ns.case.noora'));
+  await go('#case-noora'); await click('#measure'); await click('[data-lab="cxr"]');
+  await click('[data-tab="1"]');
+  await click('[data-sim="lab:abg"]'); await click('[data-sim="upright"]'); await click('[data-sim="oxygen"]'); await click('[data-sim="wait"]'); await click('[data-sim="lab:abg"]');
+  const pao2 = await page.locator('.sim-res tbody tr').nth(2).locator('td.lv b').allTextContents();
+  ok(pao2.length === 2 && +pao2[1] > +pao2[0], 'PaO2 rises on the repeat gas after oxygen (' + pao2.join(' → ') + ')');
+  ok(await page.locator('.tl .tl-lab').count() === 2 && await page.locator('#tile-spo2 .spark .mk').count() === 2, 'tests in the timeline and actions marked on the trend');
+  await shot('06b-noora-gas');
+  // Hind: the ECG done in Respond becomes evidence
+  await go('#case-hind'); await click('#measure'); await click('[data-tab="1"]'); await click('[data-sim="ecg"]');
+  ok((await page.locator('.sim-res').innerText()).includes('ST depression') && (await page.locator('.nb').innerText()).includes('12-lead ECG: new ST depression'), 'ECG result shown and added to the notebook');
+  await page.evaluate(() => localStorage.removeItem('ns.case.hind'));
+
   // English, infant case with drawn art
   await click('#lang');
   await go('#case-lama');
@@ -92,7 +112,10 @@ const out = process.argv[2] || '.';
 
   // classroom live scenario
   await go('#class-saud');
-  for (let i = 0; i < 4; i++) await click('#next');
+  await click('#next');
+  ok(await page.locator('.sl-lab .lcard').count() === 2, 'chart slide shows the results');
+  await shot('11a-class-results');
+  for (let i = 0; i < 3; i++) await click('#next');
   await click('[data-sim="escalate"]');
   await shot('11-class-respond');
   await click('#next');
