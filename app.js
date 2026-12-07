@@ -12,7 +12,7 @@ const store = {
 /* ---------- interface text ---------- */
 const T = {
   ar: {
-    cases: 'الحالات', classroom: 'نشاط المحاضرة', other: 'English', darkMode: 'الوضع الداكن',
+    cases: 'الحالات', classroom: 'نشاط المحاضرة', night: 'نوبة الليل', other: 'English', darkMode: 'الوضع الداكن',
     heroA: 'حالة سريرية', heroB: 'ما الأولوية التمريضية؟', explore: 'اكتشف الحالات', presentClass: 'اعرض حالة في المحاضرة', resumeWhere: 'تابع من حيث توقفت',
     mascotAlt: 'رسم لممرض وممرضة يرتديان نظارات الواقع الافتراضي', tagline: 'حالات افتراضية للتدريب التمريضي', copyright: '© ٢٠٢٦ نايف الغامدي · NurseShift · جميع الحقوق محفوظة',
     backHome: 'العودة للرئيسية', dxEyebrow: 'التشخيصات التمريضية', pickPatient: 'اختر حالتك', pickText: 'راجع الملف، تحدّث إلى المريض، وقارن القراءات، ثم تصرّف وراقب كيف يستجيب قبل ترتيب التشخيصات حسب الأولوية.',
@@ -89,7 +89,7 @@ const T = {
     bandCase: 'هذه الحالة تستخدم نطاقات تقريبية خاصة بالعمر أو الحمل بدل NEWS2 لبعض القياسات.', bandGlu: 'تظليل السكر حسب مستويات الهبوط (أقل من ٧٠ وأقل من ٥٤ ملغم/دسل).',
   },
   en: {
-    cases: 'Cases', classroom: 'Classroom activity', other: 'عربي', darkMode: 'Dark mode',
+    cases: 'Cases', classroom: 'Classroom activity', night: 'Night shift', other: 'عربي', darkMode: 'Dark mode',
     heroA: 'A clinical case', heroB: 'What is the nursing priority?', explore: 'Explore cases', presentClass: 'Present a case to class', resumeWhere: 'Resume where you left off',
     mascotAlt: 'Illustration of two nurses wearing virtual reality headsets', tagline: 'Fictional cases for nursing education', copyright: '© 2026 Naif Alghamdi · NurseShift · All rights reserved',
     backHome: 'Back to home', dxEyebrow: 'Nursing diagnoses', pickPatient: 'Choose your patient', pickText: 'Review the chart, talk with the patient, compare the readings, then act and watch the response before ranking the diagnoses by priority.',
@@ -330,7 +330,7 @@ let trendObserver = null;
 function header(active) {
   return `<header class="top"><div class="top-in">
     <a class="brand" href="#"><img src="art/icon-vr.png" alt="" width="34" height="34"><b dir="ltr">NurseShift</b></a>
-    <nav class="mainnav"><a href="#cases" class="${active === 'cases' ? 'on' : ''}">${t('cases')}</a><a href="#class" class="${active === 'class' ? 'on' : ''}">${t('classroom')}</a></nav>
+    <nav class="mainnav"><a href="#cases" class="${active === 'cases' ? 'on' : ''}">${t('cases')}</a><a href="#class" class="${active === 'class' ? 'on' : ''}">${t('classroom')}</a>${window.NightShift ? `<a href="#night" class="${active === 'night' ? 'on' : ''}">${t('night')}</a>` : ''}</nav>
     <div class="settings">${themeButton()}<button id="lang" class="ghost" type="button" lang="${lang === 'ar' ? 'en' : 'ar'}">${t('other')}</button></div></div></header>`;
 }
 function themeButton() {
@@ -869,7 +869,9 @@ function route(animate) {
   document.title = 'NurseShift';
   const [kind, id] = h.split('-');
   const c = CASES.find(x => x.id === id);
-  if (kind === 'case' && c) caseView(c);
+  if (window.NightShift) window.NightShift.unmount();
+  if (kind === 'night' && window.NightShift) { app.innerHTML = header('night') + '<main class="night-main"></main>' + footer(); window.NightShift.mount(app.querySelector('.night-main'), lang); }
+  else if (kind === 'case' && c) caseView(c);
   else if (kind === 'cases') casesView();
   else if (kind === 'class' && c) classView(c);
   else if (kind === 'class') classPick();

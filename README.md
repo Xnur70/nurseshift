@@ -9,6 +9,8 @@ Educators can present a case in class as an ungraded discussion activity.
 
 - Arabic and English navigation; training content in English.
 - No accounts. Progress is saved only in the visitor's own browser (localStorage).
+- Night shift: a 2D pixel-art mode. Walk a night ward, answer bells and alarms, assess three patients,
+  call the doctor (SBAR) and get scored feedback on priorities and safety. Drawn and voiced in code, no files.
 - All patients and cases are fictional and for education only, not clinical guidance.
 
 نيرس شفت: محاكاة تمريضية على الويب لطلاب وأساتذة التمريض. حالات مرضى خيالية، مراجعة الملف، مقابلة المريض،
@@ -17,7 +19,7 @@ Educators can present a case in class as an ungraded discussion activity.
 ## How it is built
 
 A static site with no server and no build step: `index.html`, `app.js` (interface), `sim.js` (scenario
-engine) and `cases*.js` (case data). Art is in `art/`, self-hosted fonts in `fonts/`.
+engine) `cases*.js` (case data) and `night.js` / `night.css` (pixel night shift mode). Art is in `art/`, self-hosted fonts in `fonts/`.
 Security notes are in [SECURITY.md](SECURITY.md).
 
 ## Tests
@@ -26,6 +28,7 @@ Security notes are in [SECURITY.md](SECURITY.md).
 node tests/cases.test.cjs
 NODE_PATH=$(npm root -g) node tests/e2e.cjs <screenshots dir>   # needs Playwright
 NODE_PATH=$(npm root -g) node tests/security.cjs                # needs Playwright
+NODE_PATH=$(npm root -g) node tests/night.cjs                   # needs Playwright
 ```
 
 ## Rights
