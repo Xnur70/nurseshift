@@ -42,3 +42,4 @@ Students and educators are welcome to use the live site for learning and teachin
 ## Credits
 
 Fonts: IBM Plex Sans Arabic and Inter, both under the SIL Open Font License 1.1 (see `fonts/`).
+
