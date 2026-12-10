@@ -25,40 +25,44 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     ok(await page.locator('.mainnav a[href="#night"].on').count() === 1, lang + ': nav link active');
     if (SHOTS) await page.screenshot({ path: `${SHOTS}/night-title-${lang}.png` });
     await page.click('.nx-start');
-    const adv = async () => { for (let i = 0; i < 40 && await page.evaluate(() => NightShift._test.G.mode === 'dialog'); i++) await page.keyboard.press('z'); };
+    const G = f => page.evaluate(f);
+    const adv = async () => { for (let i = 0; i < 60 && await G(() => { const g = NightShift._test.G; return g.ui && g.ui.k === 'dlg'; }); i++) await page.keyboard.press('z'); };
     if (SHOTS) await page.screenshot({ path: `${SHOTS}/night-handover-${lang}.png` });
     await adv();
-    // walk with real keys a little and make sure the nurse moves
-    const x0 = await page.evaluate(() => NightShift._test.G.px);
+    ok(await G(() => NightShift._test.G.scene) === 'ward', lang + ': in the ward after the handover');
+    const x0 = await G(() => NightShift._test.G.px);
     await page.keyboard.down('ArrowRight'); await sleep(500); await page.keyboard.up('ArrowRight');
-    ok(await page.evaluate(x => NightShift._test.G.px !== x, x0), lang + ': nurse walks');
-    // teleport helper: stand in front of a bed / object and face it, then press z
-    const go = async (tx, ty, dir) => { await page.evaluate(([tx, ty, dir]) => { const G = NightShift._test.G; G.px = tx * 16 + 8; G.py = ty * 16 + 12; G.dir = dir; }, [tx, ty, dir]); await adv(); await page.keyboard.press('z'); };
-    const pick = async (labelIndex) => { await page.evaluate(i => { document.querySelectorAll('.nx-menu button')[i].click(); }, labelIndex); };
-    const mode = () => page.evaluate(() => NightShift._test.G.mode);
+    ok(await G(() => NightShift._test.G.px) !== x0, lang + ': nurse walks');
+    const go = async (tx, ty, dir) => { await page.evaluate(([tx, ty, dir]) => { const g = NightShift._test.G; g.scene = 'ward'; g.px = tx * 16 + 8; g.py = ty * 16 + 12; g.dir = dir; }, [tx, ty, dir]); await adv(); await page.keyboard.press('z'); await sleep(30); };
+    const btn = async i => { await page.click(`.nx-btns button[data-btn="${i}"]`); };
+    const opt = async i => { await page.click(`.nx-menu button[data-opt="${i}"]`); };
+    const item = async k => { const i = await page.evaluate(k => Object.keys(NightShift._test.G.items).filter(x => NightShift._test.G.items[x]).indexOf(k), k); await btn(2); await opt(i); await adv(); };
+    const meet = async p => { await go({ S: 4, U: 13, R: 22 }[p], 3, 'u'); await adv(); ok(await G(() => NightShift._test.G.scene) === 'enc', lang + ': encounter with ' + p); };
+    const leave = async () => { await adv(); await btn(3); await sleep(30); };
+    const T = m => page.evaluate(m => { const g = NightShift._test.G; if (g.t < m) NightShift._test.tick(m - g.t); }, m);
+    const mode = () => G(() => NightShift._test.G.scene);
     if (lang === 'ar') {
-      // good shift
-      const T = m => page.evaluate(m => { const G = NightShift._test.G; if (G.t < m) NightShift._test.tick(m - G.t); G.queue = []; }, m);
-      await go(14, 9, 'd'); await adv(); // take glucose gel
-      await go(10, 3, 'u'); await adv(); await pick(0); await pick(0); await adv(); await pick(2); // early glucose check (normal)
-      await go(3, 3, 'u'); await adv(); await pick(0); await pick(0); await adv(); await pick(2); // Abu Salem obs
+      await go(2, 13, 'u'); await adv(); // glucose gel from the med room
+      ok(await G(() => NightShift._test.G.items.gel === true), 'gel collected');
+      await meet('U'); await btn(0); await opt(0); await adv(); await leave(); // early glucose (normal)
+      await meet('S'); if (SHOTS) await page.screenshot({ path: `${SHOTS}/night-enc-${lang}.png` });
+      await btn(0); await opt(0); await adv(); await leave(); // obs
+      await go(22, 13, 'd'); await opt(0); await opt(0); await adv(); // phone, Abu Salem, review now
+      ok(await G(() => NightShift._test.G.orders.saline === true), 'doctor ordered fluids');
+      await go(3, 13, 'u'); await adv(); await go(6, 13, 'u'); await adv(); // culture kit, saline
       if (SHOTS) await page.screenshot({ path: `${SHOTS}/night-ward-${lang}.png` });
-      await go(6, 8, 'd'); await pick(0); await pick(0); await adv(); // phone > Abu Salem > review now
-      await go(15, 9, 'd'); await adv(); await go(17, 9, 'd'); await adv(); // kit, saline
-      await go(3, 3, 'u'); await adv(); await pick(1); await pick(0); await adv(); await pick(1); await pick(1); await adv(); await pick(2); // cultures, bolus
+      await meet('S'); await item('kit'); await item('saline'); await leave();
       await T(22);
-      await go(10, 3, 'u'); await adv(); await pick(0); await pick(0); await adv(); await pick(1); await pick(0); await adv(); await pick(2); // glucose low > gel
-      const gelT = await page.evaluate(() => NightShift._test.G.t);
-      await go(16, 3, 'u'); await adv(); await pick(0); await pick(2); await adv(); await pick(0); await pick(0); await adv(); await pick(1); await pick(1); await adv(); await pick(1); await pick(0); await adv(); await pick(2); // MAR, pain, ibuprofen, reposition
+      await meet('U'); await btn(0); await opt(0); await adv(); await item('gel'); await leave();
+      const gelT = await G(() => NightShift._test.G.t);
+      await meet('R'); await btn(0); await opt(2); await adv(); await btn(0); await opt(0); await adv(); await btn(1); await opt(1); await adv(); await btn(1); await opt(0); await adv(); await leave();
       await T(gelT + 15);
-      await go(10, 3, 'u'); await adv(); await pick(0); await pick(0); await adv(); await pick(1); await pick(1); await adv(); await pick(2); // recheck, snack
-      await go(3, 3, 'u'); await adv(); await pick(0); await pick(0); await adv(); await pick(2); // recheck obs after bolus
-      if (SHOTS) await page.screenshot({ path: `${SHOTS}/night-menu-${lang}.png` });
-      await go(3, 7, 'd'); await adv(); await pick(1); await adv();
+      await meet('U'); await btn(0); await opt(0); await adv(); await btn(1); await opt(0); await adv(); await leave();
+      await meet('S'); await btn(0); await opt(0); await adv(); await leave();
+      await go(19, 13, 'd'); await opt(2); await adv();
     } else {
-      // poor shift: answer the bell, give paracetamol, then wait
-      await go(16, 3, 'u'); await adv(); await pick(1); await pick(2); await adv(); await pick(2);
-      await page.evaluate(() => NightShift._test.tick(95)); await adv();
+      await meet('R'); await btn(1); await opt(2); await adv(); await leave();
+      await page.evaluate(() => NightShift._test.tick(95)); await sleep(100); await adv();
     }
     for (let i = 0; i < 10 && await mode() !== 'end'; i++) await adv();
     ok(await mode() === 'end', lang + ': shift ends');
@@ -74,7 +78,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     ok(await page.locator('.nx').count() === 0, lang + ': unmounts');
     // hostile saved data is ignored
     await page.evaluate(() => localStorage.setItem('ns.night', '{"best":"<img src=x onerror=alert(1)>","runs":-4,"__proto__":{"x":1}}'));
-    await page.goto(BASE + '#night'); await page.reload(); await page.waitForSelector('.nx-title');
+    await page.goto(BASE + '#night'); await page.reload(); await page.waitForSelector('.nx-start');
     ok(!(await page.content()).includes('onerror=alert'), lang + ': stored data not rendered raw');
     ok(errs.length === 0, lang + ': no page errors ' + errs.join(' | '));
     ok(outside.length === 0, lang + ': no outside requests ' + outside.join(' '));

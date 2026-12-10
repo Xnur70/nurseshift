@@ -13,7 +13,7 @@ const ok = (cond, msg) => { if (!cond) fails.push('FAIL ' + msg); };
 
 // static checks on the files that ship
 const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
-const shipped = ['index.html', 'app.js', 'sim.js', 'cases.js', 'cases-er.js', 'cases-peds.js', 'cases-women.js', 'night.js'];
+const shipped = ['index.html', 'app.js', 'sim.js', 'cases.js', 'cases-er.js', 'cases-peds.js', 'cases-women.js', 'night.js', 'night-art.js'];
 const all = shipped.map(f => fs.readFileSync(path.join(ROOT, f), 'utf8')).join('\n');
 ok(/^<!DOCTYPE html>/.test(html) && /<head>[\s\S]*Content-Security-Policy[\s\S]*<\/head>/.test(html), 'CSP meta sits in <head>');
 ok(/script-src 'self';/.test(html) && !/unsafe-eval/.test(html), 'scripts only from the site, no eval');

@@ -9,7 +9,7 @@ Educators can present a case in class as an ungraded discussion activity.
 
 - Arabic and English navigation; training content in English.
 - No accounts. Progress is saved only in the visitor's own browser (localStorage).
-- Night shift: a 2D pixel-art mode. Walk a night ward, answer bells and alarms, assess three patients,
+- Night shift (Beta): an experimental 2D pixel-art mode. Walk a night ward, answer bells and alarms, assess three patients,
   call the doctor (SBAR) and get scored feedback on priorities and safety. Drawn and voiced in code, no files.
 - All patients and cases are fictional and for education only, not clinical guidance.
 
@@ -19,7 +19,7 @@ Educators can present a case in class as an ungraded discussion activity.
 ## How it is built
 
 A static site with no server and no build step: `index.html`, `app.js` (interface), `sim.js` (scenario
-engine) `cases*.js` (case data) and `night.js` / `night.css` (pixel night shift mode). Art is in `art/`, self-hosted fonts in `fonts/`.
+engine) `cases*.js` (case data) and `night.js` / `night-art.js` / `night.css` (pixel night shift mode). Art is in `art/`, self-hosted fonts in `fonts/`.
 Security notes are in [SECURITY.md](SECURITY.md).
 
 ## Tests
@@ -42,4 +42,3 @@ Students and educators are welcome to use the live site for learning and teachin
 ## Credits
 
 Fonts: IBM Plex Sans Arabic and Inter, both under the SIL Open Font License 1.1 (see `fonts/`).
-
