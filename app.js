@@ -453,11 +453,42 @@ function chartBody(c, s) {
     : `<div class="folder"><svg viewBox="0 0 120 90" aria-hidden="true"><path d="M8 18h38l8 8h58v56H8z" class="f1"/><path d="M8 32h104v50H8z" class="f2"/><path d="M24 50h52M24 62h70M24 74h40" class="f3"/></svg><button class="btn" id="openChart" type="button">${t('openChart')}</button></div>`;
 }
 // the nurse station: handover, chart, interview and observations side by side
-function station(c, s) {
-  const panel = (cls, icon, title, status, done, body) => `<section class="panel ${cls}${done ? ' done' : ''}${fresh === cls ? ' fresh' : ''}"><h2 class="panel-h"><span class="ico" aria-hidden="true">${ICON[icon]}</span><span>${title}</span>${status ? `<span class="pst">${status}</span>` : ''}</h2>${body}</section>`;
+// Room navigation is presentation only. The case owns all clinical progress.
+let roomPanel = '';
+function bedside(c, s) {
+  const enabled = Boolean(roomPanel);
+  const toggle = `<button type="button" class="room-switch" data-room="${enabled ? 'classic' : 'brief'}">
+    ${enabled ? pick(['العرض المعتاد', 'Classic view']) : pick(['ادخل غرفة نورة', 'Enter Noora’s room'])}</button>`;
+  if (!enabled) return toggle + station(c, s);
+
+  const points = [
+    ['talk', t('talkH'), s.log.length],
+    ['obs', t('obsH'), s.measured],
+    ['chart', t('chartH'), s.chart],
+  ];
+  if (resultsOf(c).length) points.push(['lab', t('labH'), s.labs.length]);
+  const talking = roomPanel === 'talk';
+  const scene = talking ? 'art/noora-interview.jpg' : imgOf(c, s.measured);
+  const buttons = points.map(([id, label, visited]) =>
+    `<button type="button" class="room-pin pin-${id}" data-room="${id}" aria-pressed="${id === roomPanel}">
+      <span aria-hidden="true">${ICON[id]}</span>${label}${visited ? ' ✓' : ''}</button>`).join('');
+  return `<div class="room">
+    <div class="room-bar">${toggle}
+      <button type="button" data-room="brief" aria-pressed="${roomPanel === 'brief'}">${t('brief')}</button>
+    </div>
+    <div class="room-scene">
+      <img src="${scene}" alt="${pick(['نورة في غرفة التنويم', 'Noora in her hospital room'])}">
+      <div class="room-points">${buttons}</div>
+    </div>
+    ${station(c, s, roomPanel)}
+  </div>`;
+}
+
+function station(c, s, selected) {
+  const panel = (cls, icon, title, status, done, body) => selected && cls !== 'p-' + selected ? '' : `<section class="panel ${cls}${done ? ' done' : ''}${fresh === cls ? ' fresh' : ''}"><h2 class="panel-h"><span class="ico" aria-hidden="true">${ICON[icon]}</span><span>${title}</span>${status ? `<span class="pst">${status}</span>` : ''}</h2>${body}</section>`;
   const asked = new Set(s.log.map(e => e[0])).size;
   return `<div class="station">
-    <section class="panel p-brief"><span class="ico" aria-hidden="true">${ICON.brief}</span><div><h2>${t('brief')} <span class="pst" dir="ltr">${esc(c.clock)}</span></h2><blockquote class="brief" lang="en" dir="ltr">${esc(c.briefing)}</blockquote></div></section>
+    <section class="panel p-brief" ${selected && selected !== 'brief' ? 'hidden' : ''}><span class="ico" aria-hidden="true">${ICON.brief}</span><div><h2>${t('brief')} <span class="pst" dir="ltr">${esc(c.clock)}</span></h2><blockquote class="brief" lang="en" dir="ltr">${esc(c.briefing)}</blockquote></div></section>
     ${panel('p-chart', 'chart', t('chartH'), s.chart ? '✓' : '', s.chart, chartBody(c, s))}
     ${panel('p-talk', 'talk', t('talkH'), `<span dir="ltr">${num(asked)}/${num(c.questions.length)}</span>`, s.log.length > 0, interview(c, s))}
     ${resultsOf(c).length ? panel('p-lab', 'lab', t('labH'), `<span dir="ltr">${num(s.labs.length)}/${num(resultsOf(c).filter(r => !r.pending).length)}</span>`, s.labs.length > 0, labPanel(c, s)) : ''}
@@ -493,7 +524,7 @@ function labPanel(c, s, all) {
 }
 function pane(c, s) {
   switch (s.tab) {
-    case T_ASSESS: return station(c, s);
+    case T_ASSESS: return c.id === 'noora' ? bedside(c, s) : station(c, s);
     case T_RESPOND: return s.measured ? respond(c, simOf(c), 'case') : `<div class="empty-box"><p>${t('simLocked')}</p><button class="btn ghost-btn" data-go="${T_ASSESS}" type="button">${t('backStation')}</button></div>`;
     case T_DX: return diagnose(c, s);
     default: return result(c, s);
@@ -869,6 +900,7 @@ function route(animate) {
   document.documentElement.lang = lang; document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
   document.title = 'NurseShift';
   const [kind, id] = h.split('-');
+  if (h !== 'case-noora') roomPanel = '';
   const c = CASES.find(x => x.id === id);
   if (window.NightShift) window.NightShift.unmount();
   if (kind === 'night' && window.NightShift) { app.innerHTML = header('night') + '<main class="night-main"></main>' + footer(); window.NightShift.mount(app.querySelector('.night-main'), lang); }
@@ -913,6 +945,17 @@ document.addEventListener('click', e => {
     store.set('ns.filter', filt); const y = scrollY; casesView(); scrollTo(0, y); return;
   }
   if (view === 'case' && c) {
+    if (c.id === 'noora' && b.dataset.room) {
+      roomPanel = b.dataset.room === 'classic' ? '' : b.dataset.room;
+      rerender(c, 'step');
+      const target = roomPanel ? $('.room .panel:not([hidden])') : $('.room-switch');
+      if (target) {
+        target.tabIndex = -1;
+        target.focus({ preventScroll: true });
+        target.scrollIntoView({ block: 'nearest' });
+      }
+      return;
+    }
     if (b.dataset.tab || b.dataset.go) { s.tab = Math.min(TABS - 1, Math.max(0, Math.floor(+(b.dataset.tab || b.dataset.go)) || 0)); save(c); rerender(c, 'step'); return; }
     if (b.id === 'openChart') { s.chart = true; discover(s, c.chart.evidence); fresh = 'p-chart'; }
     else if (b.dataset.q) { const q = c.questions.find(x => x.id === b.dataset.q); const st = stagesFor(q, s); if (st < 0) return;
@@ -932,7 +975,7 @@ document.addEventListener('click', e => {
     else if (b.id === 'submit') { if (missing(c, s).length) return; s.submitted = true; const r = score(c, s); const st = simOf(c);
       s.attempts.push({ total: r.total, care: st.ended ? SIM.outcome(c, st).total : null, date: new Date().toISOString().slice(0, 16) }); s.attempts = s.attempts.slice(-8); s.tab = T_RESULT; save(c); rerender(c); window.scrollTo(0, 0); return; }
     else if (b.id === 'revise') { s.submitted = false; s.tab = T_DX; }
-    else if (b.id === 'restart') { const keep = s.attempts; states[c.id] = Object.assign(blank(), { attempts: keep }); delete sims[c.id]; save(c); rerender(c); return; }
+    else if (b.id === 'restart') { roomPanel = ''; const keep = s.attempts; states[c.id] = Object.assign(blank(), { attempts: keep }); delete sims[c.id]; save(c); rerender(c); return; }
     else return;
     save(c); rerender(c, true); return;
   }

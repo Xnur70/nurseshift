@@ -492,6 +492,39 @@ input.rt:focus{border-color:var(--g);outline:none}
 .dch i{font-style:normal}.dch.good{border-color:#5fc39a}.dch.good i{color:#5fc39a}.dch.bad{border-color:#ff6b7a}.dch.bad i{color:#ff6b7a}
 .mv-rr .spark{color:#f3d27a}.spark .mk{stroke:#fff;stroke-width:1;opacity:.35;vector-effect:non-scaling-stroke}.spark .mk-harm{stroke:#ff6b7a;opacity:.7}
 @media(prefers-reduced-motion:reduce){.since,.lcard.new{animation:none}}
+
+/* Noora's bedside assessment */
+.room-switch,.room-bar button,.room-pin {
+  font:inherit;font-weight:700;cursor:pointer;min-height:44px;
+  border:1px solid var(--line);border-radius:12px;padding:8px 16px;
+  color:inherit;background:var(--card)
+}
+.room-switch {margin-block-end:14px;background:#843e52;color:white}
+.room-bar {display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;margin-bottom:10px}
+.room-bar .room-switch {margin:0}
+.room-bar button[aria-pressed=true],.room-pin[aria-pressed=true],.room-pin:hover,.room-switch:hover {
+  background:#873e54;color:white;border-color:#ffbcd1
+}
+.room-scene {position:relative;background:#111b30;border-radius:20px;overflow:hidden;margin-bottom:14px}
+.room-scene img {display:block;width:100%;height:clamp(300px,46vh,520px);object-fit:cover;object-position:50% 38%}
+.room-pin {
+  position:absolute;display:flex;align-items:center;gap:8px;
+  color:white;background:#101c31eb;border-color:#ffffff80;box-shadow:0 4px 18px #0004
+}
+.room-pin span,.room-pin svg {display:block;width:20px;height:20px}
+.room-pin:focus-visible {outline:3px solid white;outline-offset:2px}
+.pin-talk {left:60%;top:53%;transform:translateX(-50%)}
+.pin-obs {left:6%;top:26%}
+.pin-chart {right:4%;bottom:5%}
+.pin-lab {left:4%;bottom:5%}
+.room .station {display:flex;flex-direction:column;align-items:stretch}
+.room .panel {scroll-margin-block-start:150px}
+.room .chat {max-height:190px}
+@media(max-width:680px) {
+  .room-scene img {height:auto;aspect-ratio:16/10}
+  .room-points {display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:8px}
+  .room-pin {position:static;transform:none;padding:8px;font-size:14px;justify-content:center}
+}
 </style>
 </head><body>
 <div id="app"><p style="padding:24px">NurseShift…</p></div>
