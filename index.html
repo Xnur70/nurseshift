@@ -443,9 +443,9 @@ input.rt:focus{border-color:var(--g);outline:none}
 .vr-copy h1 span,.vr-copy p,.vr-actions{animation:vr-rise .69s cubic-bezier(.21,.78,.24,1) both}
 .vr-copy h1 span+span{animation-delay:105ms}.vr-copy p{animation-delay:205ms}.vr-actions{animation-delay:305ms}
 .vr-mascots{animation:vr-unveil 1.15s cubic-bezier(.17,.71,.24,1) both}
-/* the one orchestrated moment: the trace sweeps across once, like a monitor coming on */
-.vr-trace{animation:trace-in 2.6s cubic-bezier(.45,.1,.3,1) .35s both}
-@keyframes trace-in{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0 0 0 0)}}
+/* the trace sweeps like a bedside monitor, without end: draw, hold, wipe, draw again */
+.vr-trace{animation:trace-loop 4.2s linear .35s infinite both}
+@keyframes trace-loop{0%{clip-path:inset(0 100% 0 0)}62%{clip-path:inset(0 0 0 0)}80%{clip-path:inset(0 0 0 0)}100%{clip-path:inset(0 0 0 100%)}}
 .vr-signal i{animation:vr-signal .78s ease-in-out 4 alternate}
 @keyframes card-in{from{opacity:0;transform:translateY(26px) scale(.975)}to{opacity:1;transform:none}}
 @keyframes flash{from{background:color-mix(in srgb,var(--g) 35%,transparent)}}
@@ -558,5 +558,5 @@ input.rt:focus{border-color:var(--g);outline:none}
 <script src="cases-results.js"></script>
 <script src="night-art.js"></script>
 <script src="night.js"></script>
-<script src="app.js?v=design3"></script>
+<script src="app.js?v=design3b"></script>
 </body></html>
