@@ -17,6 +17,7 @@ const T = {
     mascotAlt: 'رسم لممرض وممرضة يرتديان نظارات الواقع الافتراضي', tagline: 'حالات افتراضية للتدريب التمريضي', copyright: '© ٢٠٢٦ نايف الغامدي · NurseShift · جميع الحقوق محفوظة',
     backHome: 'العودة للرئيسية', dxEyebrow: 'التشخيصات التمريضية', pickPatient: 'اختر حالتك', pickText: 'راجع الملف، تحدّث إلى المريض، وقارن القراءات، ثم تصرّف وراقب كيف يستجيب قبل ترتيب التشخيصات حسب الأولوية.',
     heroTitle: 'اقرأ المريض قبل أن تقرّر',
+    heroText: 'أجرِ مقابلة مع المريض، وقارن قراءاته، وتصرّف وهو يتحسّن أو يتدهور أمامك، ثم رتّب التشخيصات التمريضية بحسب الأولوية.',
     start: 'ابدأ الحالة', resume: 'أكمل', review: 'راجع النتيجة', notStarted: 'لم تبدأ', inProgress: 'قيد العمل', best: 'أفضل نتيجة',
     years: 'سنة', how: 'كيف تعمل الحالة',
     how1: 'استلم التسليم', how1t: 'ملخص قصير من الزميل وما يقلقه.',
@@ -93,6 +94,7 @@ const T = {
     mascotAlt: 'Illustration of two nurses wearing virtual reality headsets', tagline: 'Fictional cases for nursing education', copyright: '© 2026 Naif Alghamdi · NurseShift · All rights reserved',
     backHome: 'Back to home', dxEyebrow: 'Nursing diagnoses', pickPatient: 'Choose your patient', pickText: 'Review the chart, talk with the patient, compare the readings, then act and watch the response before ranking the diagnoses by priority.',
     heroTitle: 'Read the patient before you decide',
+    heroText: 'Interview your patient, compare the observations, act while the patient improves or deteriorates in front of you, then rank the nursing diagnoses.',
     start: 'Start case', resume: 'Continue', review: 'See result', notStarted: 'Not started', inProgress: 'In progress', best: 'Best score',
     years: 'yrs', how: 'How a case works',
     how1: 'Take handover', how1t: 'A short brief from a colleague and what worries them.',
@@ -339,6 +341,13 @@ function footer() {
     <span>${t('foot2')} <button id="resetAll" class="link" type="button">${t('resetAll')}</button></span></div><p class="foot-note">${t('foot1')}</p></footer>`;
 }
 
+// one heartbeat trace across the hero: flat line with four P-QRS-T complexes, drawn once on load
+const TRACE = (() => {
+  let d = 'M0 60';
+  [150, 450, 750, 1050].forEach(x => { d += ` L${x - 40} 60 Q${x - 30} 50 ${x - 20} 60 L${x - 8} 60 L${x - 3} 68 L${x + 3} 8 L${x + 9} 82 L${x + 14} 60 L${x + 34} 60 Q${x + 50} 44 ${x + 66} 60`; });
+  d += ' L1200 60';
+  return `<svg class="vr-trace" viewBox="0 0 1200 100" preserveAspectRatio="none" aria-hidden="true" dir="ltr"><path class="tr-glow" d="${d}" pathLength="1"/><path class="tr-line" d="${d}" pathLength="1"/></svg>`;
+})();
 function home() {
   // cases in progress first, then the rest in their usual order
   const busy = c => { const s = getState(c); return (s.found.length || s.order.length || s.sim.length) && !s.submitted; };
@@ -351,7 +360,7 @@ function home() {
     </div>
     <div class="vr-stage"><div class="vr-visual" aria-hidden="true"><span class="vr-grid"></span><span class="vr-orbit vr-orbit-outer"></span><span class="vr-orbit vr-orbit-inner"></span><span class="vr-scan"></span><span class="vr-signal"><i></i><i></i><i></i><i></i><i></i></span></div>
       <img class="vr-mascots" src="art/vr-nurses.webp" alt="${t('mascotAlt')}" width="760" height="760"></div>
-  </div></section>
+  </div>${TRACE}</section>
   ${window.NightShift ? `<div class="beta-strip"><a href="#night"><b>${t('night')}<span class="beta-tag" dir="ltr">Beta</span></b><span class="t">${t('nightStrip')}</span><span class="btn ghost-btn">${t('nightTry')} <span class="arr" aria-hidden="true"></span></span></a></div>` : ''}
   <section class="band home-cases"><div class="wrap"><div class="sec-h"><div><p class="eyebrow">${t('dxEyebrow')}</p><h2>${t('homeCasesH')}</h2></div>
     <a class="btn ghost-btn" href="#cases">${t('back')} · ${num(CASES.length)} <span class="arr" aria-hidden="true"></span></a></div>
@@ -380,7 +389,7 @@ function caseCard(c, i) {
     : started ? `${t('inProgress')} · ${t('steps')[Math.max(0, nextStep)]}` : t('notStarted');
   const btn = s.submitted ? t('review') : started ? t('resume') : t('start');
   const ring = bestScore != null ? `<span class="cc-ring" style="--p:${Math.max(0, Math.min(100, bestScore))}"><b>${num(bestScore)}</b></span>` : '';
-  return `<article class="case-card" data-reveal-el style="--i:${i % 3}"><a href="#case-${c.id}" class="cc-media" tabindex="-1" aria-hidden="true"><img src="${imgOf(c)}" alt="" loading="lazy">
+  return `<article class="case-card" data-dept="${c.dept}" data-reveal-el style="--i:${i % 3}"><a href="#case-${c.id}" class="cc-media" tabindex="-1" aria-hidden="true"><img src="${imgOf(c)}" alt="" loading="lazy">
       <span class="cc-tags"><span class="tag">${t('depts')[c.dept] || ''}</span><span class="lvl lv${c.lv}">${pick(c.level)}</span></span>${ring}</a>
     <div class="cc-body"><p class="eyebrow">${pick(c.setting)} · ${ageText(c)} · ${pick(c.name)}</p><h2>${en(c.title)}</h2><p class="cc-sum">${pick(c.summary)}</p>
       <div class="cc-prog"><div class="segs" role="img" aria-label="${t('progress')}: ${p.filter(v => v === 2).length}/4">${p.map((v, j) => `<i class="${v === 2 ? 'on' : v ? 'part' : ''}" title="${t('steps')[j]}"></i>`).join('')}</div><p class="status">${status}</p></div>
@@ -431,7 +440,7 @@ function caseView(c) {
   const img = imgOf(c, s.measured);
   app.innerHTML = header('cases') + `
   <div class="ws">
-    <aside class="patient"><div class="p-img"><img src="${img}" alt=""><a class="back" href="#cases">${t('back')}</a></div>
+    <aside class="patient" data-dept="${c.dept}"><div class="p-img"><img src="${img}" alt=""><a class="back" href="#cases">${t('back')}</a></div>
       <div class="p-body"><h1>${pick(c.name)} <small>${ageText(c)}</small></h1><p class="meta">${pick(c.setting)} · ${pick(c.level)} · <span dir="ltr">${esc(c.clock)}</span></p>
       <h2 class="nb-h">${t('notebook')} <span>${num(s.found.length)}</span></h2>
       <ul class="nb">${s.found.length ? s.found.map((k, i) => `<li class="${i >= (seen[c.id] ?? s.found.length) ? 'new' : ''}"><em class="src ${sourceOf(c, k)}">${t(sourceOf(c, k))}</em>${en(c.evidence[k])}</li>`).join('') : `<li class="empty">${t('notebookEmpty')}</li>`}</ul></div></aside>
@@ -846,7 +855,7 @@ const classSims = {}; // classroom runs are not saved
 const classSim = c => classSims[c.id] || (classSims[c.id] = SIM.start(c));
 function classPick() {
   app.innerHTML = header('class') + `<section class="band"><div class="wrap"><h1 class="pg">${t('clsTitle')}</h1><p class="lead">${t('eduText')}</p>
-    <div class="cards">${CASES.map(c => `<article class="card"><a href="#class-${c.id}" class="card-img"><img src="${imgOf(c)}" alt="" loading="lazy"></a><div class="card-body"><h3>${en(c.title)}</h3><p class="meta">${pick(c.name)} · ${pick(c.setting)} · <span class="lvl lv${c.lv}">${pick(c.level)}</span></p>
+    <div class="cards">${CASES.map(c => `<article class="card" data-dept="${c.dept}"><a href="#class-${c.id}" class="card-img"><img src="${imgOf(c)}" alt="" loading="lazy"></a><div class="card-body"><h3>${en(c.title)}</h3><p class="meta">${pick(c.name)} · ${pick(c.setting)} · <span class="lvl lv${c.lv}">${pick(c.level)}</span></p>
     <div class="card-foot"><a class="btn" href="#class-${c.id}">${t('present')}</a></div></div></article>`).join('')}</div></div></section>` + footer();
 }
 function classView(c) {
