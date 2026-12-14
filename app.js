@@ -17,7 +17,6 @@ const T = {
     mascotAlt: 'رسم لممرض وممرضة يرتديان نظارات الواقع الافتراضي', tagline: 'حالات افتراضية للتدريب التمريضي', copyright: '© ٢٠٢٦ نايف الغامدي · NurseShift · جميع الحقوق محفوظة',
     backHome: 'العودة للرئيسية', dxEyebrow: 'التشخيصات التمريضية', pickPatient: 'اختر حالتك', pickText: 'راجع الملف، تحدّث إلى المريض، وقارن القراءات، ثم تصرّف وراقب كيف يستجيب قبل ترتيب التشخيصات حسب الأولوية.',
     heroTitle: 'اقرأ المريض قبل أن تقرّر',
-    heroText: 'أجرِ مقابلة مع المريض، وقارن قراءاته، وتصرّف وهو يتحسّن أو يتدهور أمامك، ثم رتّب التشخيصات التمريضية بحسب الأولوية.',
     start: 'ابدأ الحالة', resume: 'أكمل', review: 'راجع النتيجة', notStarted: 'لم تبدأ', inProgress: 'قيد العمل', best: 'أفضل نتيجة',
     years: 'سنة', how: 'كيف تعمل الحالة',
     how1: 'استلم التسليم', how1t: 'ملخص قصير من الزميل وما يقلقه.',
@@ -94,7 +93,6 @@ const T = {
     mascotAlt: 'Illustration of two nurses wearing virtual reality headsets', tagline: 'Fictional cases for nursing education', copyright: '© 2026 Naif Alghamdi · NurseShift · All rights reserved',
     backHome: 'Back to home', dxEyebrow: 'Nursing diagnoses', pickPatient: 'Choose your patient', pickText: 'Review the chart, talk with the patient, compare the readings, then act and watch the response before ranking the diagnoses by priority.',
     heroTitle: 'Read the patient before you decide',
-    heroText: 'Interview your patient, compare the observations, act while the patient improves or deteriorates in front of you, then rank the nursing diagnoses.',
     start: 'Start case', resume: 'Continue', review: 'See result', notStarted: 'Not started', inProgress: 'In progress', best: 'Best score',
     years: 'yrs', how: 'How a case works',
     how1: 'Take handover', how1t: 'A short brief from a colleague and what worries them.',
@@ -349,7 +347,6 @@ function home() {
   <section class="vr-welcome" aria-labelledby="welcome-title"><div class="vr-hero">
     <div class="vr-copy">
       <h1 id="welcome-title"><span>${t('heroA')}</span><span class="vr-accent">${t('heroB')}</span></h1>
-      <p>${t('heroText')}</p>
       <div class="vr-actions"><a class="btn vr-enter" href="#cases">${t('explore')} <span class="arr" aria-hidden="true"></span></a><a class="btn ghost-btn" href="#class">${t('presentClass')}</a>${resumeLink()}</div>
     </div>
     <div class="vr-stage"><div class="vr-visual" aria-hidden="true"><span class="vr-grid"></span><span class="vr-orbit vr-orbit-outer"></span><span class="vr-orbit vr-orbit-inner"></span><span class="vr-scan"></span><span class="vr-signal"><i></i><i></i><i></i><i></i><i></i></span></div>
